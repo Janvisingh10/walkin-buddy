@@ -1,0 +1,36 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: trip-service
+
+  datasource:
+    # trip-service has its OWN separate database: walking_buddy_trips
+    url: jdbc:mysql://localhost:3306/walking_buddy_trips?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+
+# JWT secret must be THE SAME across all services
+# because any service may need to validate a token created by user-service
+jwt:
+  secret: walkingBuddySecretKey2024VeryLongAndSecureKeyForJWT
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+logging:
+  level:
+    com.walkingbuddy: DEBUG

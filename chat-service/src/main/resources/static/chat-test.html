@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Walking Buddy — Chat Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; }
+        #messages { height: 300px; border: 1px solid #ccc; overflow-y: auto;
+                    padding: 10px; margin-bottom: 10px; background: #f9f9f9; }
+        .message { margin: 8px 0; padding: 8px 12px; border-radius: 12px; max-width: 70%; }
+        .sent { background: #007bff; color: white; margin-left: auto; text-align: right; }
+        .received { background: #e9ecef; color: #333; }
+        .system { background: #fff3cd; color: #856404; text-align: center; font-style: italic; }
+        input, button { padding: 8px 12px; margin: 4px; }
+        input { width: 300px; }
+        button { background: #007bff; color: white; border: none;
+                 border-radius: 4px; cursor: pointer; }
+        button:disabled { background: #6c757d; }
+        #status { padding: 8px; border-radius: 4px; margin-bottom: 10px; }
+        .connected { background: #d4edda; color: #155724; }
+        .disconnected { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+<h2>🚶 Walking Buddy Chat Test</h2>
+
+<div id="status" class="disconnected">Disconnected</div>
+
+<div>
+    <!-- Configuration inputs -->
+    <input id="userId" type="number" placeholder="Your User ID (e.g. 1)" value="1"/>
+    <input id="matchId" type="number" placeholder="Match ID (e.g. 1)" value="1"/>
+    <br/>
+    <input id="receiverId" type="number" placeholder="Receiver User ID (e.g. 2)" value="2"/>
+    <input id="token" type="text" placeholder="JWT Token (from login)" style="width:400px"/>
+    <br/>
+    <button onclick="connect()" id="connectBtn">Connect</button>
+    <button onclick="disconnect()" id="disconnectBtn" disabled>Disconnect</button>
+</div>
+
+<hr/>
+
+<div id="messages"></div>
+
+<div>
+    <input id="messageInput" type="text" placeholder="Type a message..." disabled/>
+    <button onclick="sendMessage()" id="sendBtn" disabled>Send</button>
+</div>
+
+<!--
+    SockJS — WebSocket fallback library.
+    Provides a WebSocket-like interface even in browsers
+    that don't support native WebSocket.
+-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+
+<!--
+    STOMP.js — STOMP protocol over SockJS.
+    Provides the subscribe/send API we use.
+-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+<script>
+    let stompClient = null;
+
+    function connect() {
+        const userId  = document.getElementById('userId').value;
+        const matchId = document.getElementById('matchId').value;
+        const token   = document.getElementById('token').value;
+
+        if (!userId || !matchId || !token) {
+            alert('Please fill in User ID, Match ID, and JWT Token');
+            return;
+        }
+
+        // Create a SockJS connection to our chat-service WebSocket endpoint
+        // Note: connecting directly to chat-service (not through gateway)
+        // because WebSocket upgrade through Spring Cloud Gateway needs
+        // additional config. Direct connection is fine for testing.
+        const socket = new SockJS('http://localhost:8085/ws');
+
+        // Wrap the SockJS connection with STOMP
+        stompClient = Stomp.over(socket);
+
+        // STOMP connection headers — pass JWT for authentication
+        const headers = {
+            'Authorization': 'Bearer ' + token,
+            'X-User-Id': userId
+        };
+
+        // Connect to the STOMP broker
+        stompClient.connect(
+            headers,
+
+            // onConnect callback — called when connection is established
+            function(frame) {
+                updateStatus(true);
+                addSystemMessage('Connected to chat server!');
+                console.log('Connected: ' + frame);
+
+                // Subscribe to the chat room topic
+                // All messages sent to this match's chat room will arrive here
+                stompClient.subscribe(
+                    '/topic/chat.room.' + matchId,
+                    function(message) {
+                        // message.body = JSON string from server
+                        const chatMsg = JSON.parse(message.body);
+                        displayMessage(chatMsg, parseInt(userId));
+                    }
+                );
+
+                // Subscribe to typing indicators
+                stompClient.subscribe(
+                    '/topic/chat.typing.' + matchId,
+                    function(message) {
+                        const signal = JSON.parse(message.body);
+                        if (signal.senderId != userId) {
+                            showTypingIndicator();
+                        }
+                    }
+                );
+
+                // Send a "joined" event to notify the other user
+                stompClient.send(
+                    '/app/chat.join/' + matchId,
+                    {},
+                    JSON.stringify({
+                        matchId: parseInt(matchId),
+                        senderId: parseInt(userId),
+                        receiverId: parseInt(document.getElementById('receiverId').value),
+                        content: 'joined'
+                    })
+                );
+
+                // Enable send controls
+                document.getElementById('messageInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('disconnectBtn').disabled = false;
+            },
+
+            // onError callback
+            function(error) {
+                updateStatus(false);
+                addSystemMessage('Connection error: ' + error);
+                console.error('STOMP error:', error);
+            }
+        );
+    }
+
+    function sendMessage() {
+        const content    = document.getElementById('messageInput').value.trim();
+        const userId     = parseInt(document.getElementById('userId').value);
+        const matchId    = parseInt(document.getElementById('matchId').value);
+        const receiverId = parseInt(document.getElementById('receiverId').value);
+
+        if (!content || !stompClient || !stompClient.connected) return;
+
+        // Build the message payload
+        const chatMessage = {
+            matchId:     matchId,
+            senderId:    userId,
+            receiverId:  receiverId,
+            content:     content,
+            messageType: 'TEXT'
+        };
+
+        // Send to the server via STOMP
+        // Destination: /app/chat.send/{matchId}
+        stompClient.send(
+            '/app/chat.send/' + matchId,
+            {},                                    // headers (empty)
+            JSON.stringify(chatMessage)            // payload
+        );
+
+        // Clear input
+        document.getElementById('messageInput').value = '';
+    }
+
+    // Allow sending with Enter key
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('messageInput')
+            .addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') sendMessage();
+            });
+    });
+
+    function disconnect() {
+        if (stompClient) {
+            stompClient.disconnect(function() {
+                updateStatus(false);
+                addSystemMessage('Disconnected from chat server.');
+                document.getElementById('messageInput').disabled = true;
+                document.getElementById('sendBtn').disabled = true;
+                document.getElementById('connectBtn').disabled = false;
+                document.getElementById('disconnectBtn').disabled = true;
+            });
+        }
+    }
+
+    function displayMessage(msg, myUserId) {
+        const container = document.getElementById('messages');
+        const div = document.createElement('div');
+        div.classList.add('message');
+
+        if (msg.messageType === 'SYSTEM') {
+            div.classList.add('system');
+            div.textContent = msg.content;
+        } else if (msg.senderId === myUserId) {
+            div.classList.add('sent');
+            div.textContent = msg.content;
+        } else {
+            div.classList.add('received');
+            div.textContent = 'User ' + msg.senderId + ': ' + msg.content;
+        }
+
+        container.appendChild(div);
+        // Auto-scroll to the latest message
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function addSystemMessage(text) {
+        displayMessage({ content: text, messageType: 'SYSTEM' }, -1);
+    }
+
+    let typingTimeout;
+    function showTypingIndicator() {
+        // Show "typing..." for 3 seconds
+        clearTimeout(typingTimeout);
+        const existing = document.getElementById('typing-indicator');
+        if (!existing) {
+            const div = document.createElement('div');
+            div.id = 'typing-indicator';
+            div.classList.add('message', 'system');
+            div.textContent = 'Other user is typing...';
+            document.getElementById('messages').appendChild(div);
+        }
+        typingTimeout = setTimeout(() => {
+            const el = document.getElementById('typing-indicator');
+            if (el) el.remove();
+        }, 3000);
+    }
+
+    function updateStatus(connected) {
+        const el = document.getElementById('status');
+        el.textContent = connected ? 'Connected ✓' : 'Disconnected';
+        el.className = connected ? 'connected' : 'disconnected';
+    }
+</script>
+</body>
+</html>

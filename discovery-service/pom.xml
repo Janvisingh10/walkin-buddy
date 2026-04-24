@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        PARENT: This module's parent is our walking-buddy parent POM.
+        This means it inherits all the versions and configs we defined there.
+        We don't need spring-boot-starter-parent here — the parent already has it.
+    -->
+    <parent>
+        <groupId>com.walkingbuddy</groupId>
+        <artifactId>walking-buddy</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- This module's own artifact ID -->
+    <artifactId>discovery-service</artifactId>
+    <name>Discovery Service - Eureka Server</name>
+
+    <dependencies>
+        <!--
+            EUREKA SERVER dependency:
+            This is the core library that turns this Spring Boot app
+            into a Eureka Service Registry.
+            All other services will register themselves here.
+        -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-server</artifactId>
+            <!--
+                No <version> tag needed!
+                Maven inherits the version from the Spring Cloud BOM
+                we imported in the parent pom.xml.
+            -->
+        </dependency>
+
+        <!--
+            SPRING BOOT TEST: For running unit and integration tests.
+            scope "test" means this dependency is ONLY available during testing.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+                SPRING BOOT MAVEN PLUGIN:
+                This plugin lets you run the app with "mvn spring-boot:run"
+                and also packages it as an executable JAR file.
+            -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

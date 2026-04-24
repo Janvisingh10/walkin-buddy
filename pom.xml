@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        GROUP ID: Like a company/project namespace.
+        Think of it like a package name for your whole project.
+    -->
+    <groupId>com.walkingbuddy</groupId>
+
+    <!--
+        ARTIFACT ID: Name of this specific project.
+        Since this is the parent, we call it "walking-buddy"
+    -->
+    <artifactId>walking-buddy</artifactId>
+
+    <!--
+        VERSION: The version of your project.
+        SNAPSHOT means it's still in development.
+    -->
+    <version>1.0-SNAPSHOT</version>
+
+    <!--
+        PACKAGING: "pom" means this project ONLY manages child modules.
+        It doesn't produce a jar or war itself.
+    -->
+    <packaging>pom</packaging>
+
+    <name>Walking Buddy - Microservices</name>
+
+    <!--
+        MODULES: List every microservice here.
+        When we run "mvn clean install" from root,
+        Maven builds ALL these modules in order.
+    -->
+    <modules>
+        <module>discovery-service</module>
+        <!-- We'll add more modules here as we build them -->
+        <module>config-server</module>
+        <module>api-gateway</module>
+        <module>user-service</module>
+        <module>trip-service</module>
+        <module>matching-service</module>
+        <module>notification-service</module>
+        <module>chat-service</module>
+
+    </modules>
+
+    <!--
+        PARENT: We inherit from Spring Boot's parent POM.
+        This gives us pre-configured dependency versions,
+        so we don't have to specify versions for each Spring library.
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <!--
+        PROPERTIES: Define global variables used across all modules.
+        java.version tells Maven to use Java 17.
+        spring-cloud.version defines which Spring Cloud version to use.
+    -->
+    <properties>
+        <java.version>17</java.version>
+        <spring-cloud.version>2023.0.0</spring-cloud.version>
+    </properties>
+
+    <!--
+        DEPENDENCY MANAGEMENT: We define dependency VERSIONS here.
+        Child modules inherit these versions — they don't need to
+        specify version numbers themselves.
+        This is how we avoid "version conflicts" across services.
+    -->
+    <dependencyManagement>
+        <dependencies>
+            <!--
+                Spring Cloud BOM (Bill of Materials):
+                This imports ALL Spring Cloud dependency versions at once.
+                "BOM" is a special POM that only defines versions, not actual dependencies.
+            -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+</project>

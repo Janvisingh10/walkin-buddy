@@ -1,0 +1,109 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      # GLOBAL CORS CONFIGURATION
+      # CORS = Cross-Origin Resource Sharing
+      # This allows our frontend (running on a different port/domain)
+      # to make API calls to our backend.
+      globalcors:
+        cors-configurations:
+          '[/**]':                           # Apply to ALL routes
+            allowedOrigins: "*"             # Allow any origin (tighten in production)
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"             # Allow any header
+            allowCredentials: false
+
+      # ROUTE DEFINITIONS
+      # Each route has:
+      #   id         — a unique name for this route
+      #   uri        — WHERE to forward the request ("lb://" = load-balanced via Eureka)
+      #   predicates — WHEN to apply this route (what URL pattern triggers it)
+      #   filters    — WHAT to do before/after routing
+      routes:
+
+        # ─── USER SERVICE ──────────────────────────────────────────────
+        - id: user-service-route
+          uri: lb://user-service
+          # "lb://user-service" means:
+          # Ask Eureka: "Where is user-service running?"
+          # Eureka returns the actual host:port
+          # "lb" = load balanced (if multiple instances exist, round-robin)
+          predicates:
+            - Path=/api/users/**
+            # This route activates for ANY request starting with /api/users/
+            # Examples: /api/users/register, /api/users/login, /api/users/profile
+          filters:
+            - name: AuthenticationFilter
+            # Our custom filter that checks the JWT token.
+            # Public endpoints (register/login) are whitelisted inside the filter.
+
+        # ─── TRIP SERVICE ───────────────────────────────────────────────
+        - id: trip-service-route
+          uri: lb://trip-service
+          predicates:
+            - Path=/api/trips/**
+          filters:
+            - name: AuthenticationFilter
+
+        # ─── MATCHING SERVICE ───────────────────────────────────────────
+        - id: matching-service-route
+          uri: lb://matching-service
+          predicates:
+            - Path=/api/matches/**
+          filters:
+            - name: AuthenticationFilter
+
+        # ─── NOTIFICATION SERVICE ───────────────────────────────────────
+        - id: notification-service-route
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - name: AuthenticationFilter
+
+        # ─── CHAT SERVICE ────────────────────────────────────────────────
+        - id: chat-service-route
+          uri: lb://chat-service
+          predicates:
+            - Path=/api/chat/**
+            # /ws/** is for WebSocket connections
+          filters:
+            - name: AuthenticationFilter
+
+        #─ WEBSOCKET ROUTE─────────────────────────────────────────
+        - id: chat-websocket-route
+          uri: lb://chat-service
+          predicates:
+            - Path=/ws/**
+# Eureka registration
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+# JWT secret — must be IDENTICAL to the one in user-service.yml
+jwt:
+  secret: walkingBuddySecretKey2024VeryLongAndSecureKeyForJWT
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    com.walkingbuddy: DEBUG

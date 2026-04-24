@@ -1,0 +1,41 @@
+# The port this Config Server runs on.
+# 8888 is the Spring Cloud Config Server convention.
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server   # Name used when registering with Eureka
+
+  profiles:
+    # "native" means: read config files from the LOCAL FILESYSTEM.
+    # Alternative would be "git" (reads from a Git repo).
+    # We use native because it's simpler — no Git setup needed.
+    active: native
+
+  cloud:
+    config:
+      server:
+        native:
+          # This is the folder path where all service config files live.
+          # "classpath:/configs" means: look inside src/main/resources/configs/
+          # Spring Boot packages this folder into the JAR at build time.
+          search-locations: classpath:/configs
+
+# Eureka Client Configuration:
+# Tell this service WHERE Eureka is running so it can register itself.
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    # Should this service register with Eureka? YES.
+    register-with-eureka: true
+    # Should it fetch the registry of other services? Not needed for config server.
+    fetch-registry: false
+
+# Actuator: expose health endpoint so we can check if config server is running
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info

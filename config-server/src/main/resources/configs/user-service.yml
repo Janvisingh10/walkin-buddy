@@ -1,0 +1,48 @@
+# Configuration for user-service
+# When user-service starts and connects to config-server,
+# it will receive ALL of these properties automatically.
+
+server:
+  port: 8081
+
+spring:
+  application:
+    name: user-service
+
+  # MySQL Database configuration for user-service
+  # user-service has its OWN database: walking_buddy_users
+  datasource:
+    url: jdbc:mysql://localhost:3306/walking_buddy_users?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root      # Change to your MySQL password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # JPA (Java Persistence API) / Hibernate configuration
+  jpa:
+    hibernate:
+      # "update" means: Hibernate will CREATE or ALTER tables automatically
+      # based on your @Entity classes. Perfect for development.
+      # In production you'd use "validate" or Flyway/Liquibase migrations.
+      ddl-auto: update
+    show-sql: true           # Prints every SQL query in console (good for learning)
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true     # Pretty-prints SQL in logs
+
+# JWT (JSON Web Token) configuration for authentication
+# We will use this secret key to sign and verify JWTs
+jwt:
+  secret: walkingBuddySecretKey2024VeryLongAndSecureKeyForJWT
+  expiration: 86400000       # Token valid for 24 hours (in milliseconds)
+
+# Eureka: where to register
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+# Logging
+logging:
+  level:
+    com.walkingbuddy: DEBUG

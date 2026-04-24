@@ -1,0 +1,10 @@
+# This is a minimal local config.
+# The REAL config (routes, ports, etc.) comes from config-server.
+# This file only runs if config-server is not available.
+
+spring:
+  application:
+    name: api-gateway
+
+server:
+  port: 8080

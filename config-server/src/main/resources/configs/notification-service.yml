@@ -1,0 +1,57 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: notification-service
+
+
+  # MySQL for storing notification records
+  datasource:
+    url: jdbc:mysql://localhost:3306/walking_buddy_notifications?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root      # Change to your MySQL password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+
+  # Kafka configuration (we'll use this when building notification-service)
+  kafka:
+    bootstrap-servers: localhost:9092   # Default Kafka port
+    consumer:
+      group-id: notification-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      max-poll-records: 10
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+
+  # ── JACKSON CONFIGURATION ───────────────────────────────────────────────
+  jackson:
+    # Serialize LocalDateTime as ISO string, not array
+    serialization:
+      write-dates-as-timestamps: false
+    # Deserialize ISO string back to LocalDateTime
+    deserialization:
+      fail-on-unknown-properties: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+logging:
+  level:
+    com.walkingbuddy: DEBUG
+    org.springframework.kafka: INFO

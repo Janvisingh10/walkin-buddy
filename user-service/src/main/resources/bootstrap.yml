@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: user-service
+    # MUST match the filename in config-server/configs/user-service.yml
+
+  cloud:
+    config:
+      uri: http://localhost:8888
+      fail-fast: true

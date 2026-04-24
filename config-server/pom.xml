@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Parent is our walking-buddy parent POM.
+        We inherit Spring Boot 3.2.0 and Spring Cloud 2023.0.0 from it.
+    -->
+    <parent>
+        <groupId>com.walkingbuddy</groupId>
+        <artifactId>walking-buddy</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>config-server</artifactId>
+    <name>Config Server - Centralized Configuration</name>
+
+    <dependencies>
+
+        <!--
+            SPRING CLOUD CONFIG SERVER:
+            This is the core dependency. It enables the @EnableConfigServer
+            annotation and provides the REST endpoints that other services
+            will call to fetch their configuration.
+        -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-config-server</artifactId>
+        </dependency>
+
+        <!--
+            EUREKA CLIENT:
+            We want the Config Server to also register itself with Eureka.
+            Why? So other services can discover the Config Server by NAME
+            instead of hardcoding its IP address and port.
+        -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+        </dependency>
+
+        <!--
+            SPRING CLOUD BOOTSTRAP:
+            In Spring Boot 3.x, the bootstrap context (bootstrap.yml loading)
+            is NOT enabled by default. This dependency re-enables it.
+            Without this, bootstrap.yml would be ignored completely.
+        -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+        </dependency>
+
+        <!--
+            SPRING BOOT ACTUATOR:
+            Provides health check endpoints like /actuator/health
+            Useful for monitoring whether the Config Server is alive.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

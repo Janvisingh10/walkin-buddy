@@ -1,0 +1,46 @@
+# Server configuration
+server:
+  port: 8761
+  # 8761 is the DEFAULT port for Eureka Server — industry convention.
+  # All client services will look for Eureka at this port by default.
+
+# Spring application configuration
+spring:
+  application:
+    name: discovery-service
+    # This is the name this service registers with.
+    # It also appears in the Eureka dashboard.
+
+# Eureka Server configuration
+eureka:
+  instance:
+    hostname: localhost
+    # The hostname this Eureka instance runs on.
+    # In production this would be the actual server hostname.
+
+  client:
+    # KEY SETTING: Should this Eureka server register ITSELF with another Eureka?
+    # We only have ONE Eureka server, so it should NOT register itself.
+    # Set to FALSE because this IS the registry — it doesn't need to register.
+    register-with-eureka: false
+
+    # KEY SETTING: Should this Eureka server try to FETCH the registry from another Eureka?
+    # Again, NO — it IS the registry. There's nothing to fetch from.
+    fetch-registry: false
+
+    service-url:
+      # This is the URL where Eureka's REST API is available.
+      # Other services will use this URL to register themselves.
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
+      # This resolves to: http://localhost:8761/eureka/
+
+  server:
+    # How long Eureka waits before removing a service that stopped sending heartbeats.
+    # 0 means: use Eureka's default eviction logic (good for development).
+    wait-time-in-ms-when-sync-empty: 0
+
+# Logging configuration
+logging:
+  level:
+    com.netflix.eureka: OFF       # Suppress verbose Eureka internal logs
+    com.netflix.discovery: OFF    # Suppress verbose Discovery logs

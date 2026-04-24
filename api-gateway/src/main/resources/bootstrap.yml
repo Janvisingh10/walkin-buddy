@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: api-gateway
+    # This name MUST match the filename in config-server/configs/
+    # config-server will look for "api-gateway.yml" using this name
+
+  cloud:
+    config:
+      uri: http://localhost:8888
+      # The address of our config-server.
+      # The gateway contacts this URL on startup to fetch its config.
+      fail-fast: true
+      # fail-fast: true means — if config-server is unreachable,
+      # CRASH IMMEDIATELY with a clear error instead of starting
+      # with wrong/missing configuration silently.
